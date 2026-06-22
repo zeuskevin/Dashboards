@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server Inventory Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="header-left">
+            <i class="fa-solid fa-server app-logo"></i>
+            <div>
+                <h1>Server Inventory Dashboard</h1>
+                <p class="subtitle">Search and view consolidated server details across uploaded spreadsheets</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <button id="theme-toggle" class="btn btn-icon" title="Toggle Dark/Light Mode">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="card upload-card">
+                <h3><i class="fa-solid fa-cloud-arrow-up"></i> Upload Data</h3>
+                <div id="dropzone" class="dropzone">
+                    <i class="fa-solid fa-file-excel dropzone-icon"></i>
+                    <p>Drag & drop Excel files here or <span class="browse-link">browse</span></p>
+                    <input type="file" id="file-input" multiple accept=".xlsx, .xls" hidden>
+                </div>
+                <div id="file-list" class="file-list"></div>
+            </div>
+
+            <div class="card filter-card">
+                <h3><i class="fa-solid fa-filter"></i> Filters</h3>
+                <div class="filter-group">
+                    <label for="filter-env">Environment</label>
+                    <select id="filter-env" disabled><option value="">All Environments</option></select>
+                </div>
+                <div class="filter-group">
+                    <label for="filter-state">State</label>
+                    <select id="filter-state" disabled><option value="">All States</option></select>
+                </div>
+                <div class="filter-group">
+                    <label for="filter-os">Operating System</label>
+                    <select id="filter-os" disabled><option value="">All OS</option></select>
+                </div>
+                <button id="reset-filters" class="btn btn-secondary btn-full" disabled>Clear Filters</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue"><i class="fa-solid fa-layer-group"></i></div>
+                    <div class="stat-info"><span class="stat-label">Total Servers</span><span id="stat-total" class="stat-value">0</span></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div>
+                    <div class="stat-info"><span class="stat-label">Running</span><span id="stat-running" class="stat-value">0</span></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon red"><i class="fa-solid fa-circle-stop"></i></div>
+                    <div class="stat-info"><span class="stat-label">Stopped</span><span id="stat-stopped" class="stat-value">0</span></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon purple"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div class="stat-info"><span class="stat-label">Patched</span><span id="stat-patched" class="stat-value">0</span></div>
+                </div>
+            </section>
+
+            <div id="toast-container" class="toast-container"></div>
+
+            <div class="card table-card">
+                <div class="toolbar">
+                    <div class="search-wrapper">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="global-search" placeholder="Search by Hostname, Instance ID, IP, or App..." autocomplete="off">
+                        <div id="search-suggestions" class="suggestions-box hidden"></div>
+                    </div>
+                    <div class="actions-wrapper">
+                        <button id="btn-export" class="btn btn-primary" disabled><i class="fa-solid fa-download"></i> Export Data</button>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="inventory-table">
+                        <thead>
+                            <tr>
+                                <th data-sort="hostname">Hostname <i class="fa-solid fa-sort"></i></th>
+                                <th data-sort="instanceId">Instance ID <i class="fa-solid fa-sort"></i></th>
+                                <th data-sort="environment">Environment <i class="fa-solid fa-sort"></i></th>
+                                <th data-sort="application">Application <i class="fa-solid fa-sort"></i></th>
+                                <th data-sort="os">OS <i class="fa-solid fa-sort"></i></th>
+                                <th data-sort="state">State <i class="fa-solid fa-sort"></i></th>
+                                <th data-sort="ipAddress">IP Address <i class="fa-solid fa-sort"></i></th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                            <tr>
+                                <td colspan="7" class="empty-table-state">
+                                    <i class="fa-solid fa-folder-open"></i>
+                                    <p>No data available. Please upload server inventory Excel files to get started.</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination-footer">
+                    <span id="pagination-info">Showing 0 to 0 of 0 entries</span>
+                    <div class="pagination-controls">
+                        <button id="prev-page" class="btn btn-secondary btn-sm" disabled><i class="fa-solid fa-chevron-left"></i> Prev</button>
+                        <div id="page-numbers"></div>
+                        <button id="next-page" class="btn btn-secondary btn-sm" disabled>Next <i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="details-drawer" class="drawer">
+        <div class="drawer-header">
+            <h2>Server Details Configuration</h2>
+            <button id="close-drawer" class="btn btn-icon"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="drawer-content" class="drawer-content">
+            </div>
+    </div>
+    <div id="drawer-overlay" class="drawer-overlay"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
